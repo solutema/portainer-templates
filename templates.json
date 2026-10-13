@@ -3928,6 +3928,201 @@
           "container": "/var/lib/postgresql/data"
         }
       ]
+    },
+    {
+      "id": 42,
+      "type": 3,
+      "title": "Weblate",
+      "description": "Plataforma de traducción continua con PostgreSQL, Valkey, persistencia y publicación HTTPS mediante Traefik.",
+      "categories": [
+        "Development",
+        "Localization"
+      ],
+      "platform": "linux",
+      "logo": "https://raw.githubusercontent.com/solutema/portainer-templates/main/stacks/weblate/logo/logo.png",
+      "repository": {
+        "url": "https://github.com/solutema/portainer-templates",
+        "stackfile": "stacks/weblate/docker-compose.yml"
+      },
+      "env": [
+        {
+          "name": "COMPOSE_PROJECT_NAME",
+          "label": "Stack/project name",
+          "default": "weblate"
+        },
+        {
+          "name": "WEBLATE_IMAGE",
+          "label": "Weblate image",
+          "default": "weblate/weblate"
+        },
+        {
+          "name": "WEBLATE_TAG",
+          "label": "Weblate version",
+          "default": "2026.10.1.1"
+        },
+        {
+          "name": "POSTGRES_IMAGE",
+          "label": "PostgreSQL image",
+          "default": "postgres"
+        },
+        {
+          "name": "POSTGRES_TAG",
+          "label": "PostgreSQL version",
+          "default": "18-alpine"
+        },
+        {
+          "name": "VALKEY_IMAGE",
+          "label": "Valkey image",
+          "default": "valkey/valkey"
+        },
+        {
+          "name": "VALKEY_TAG",
+          "label": "Valkey version",
+          "default": "9.1.2"
+        },
+        {
+          "name": "POSTGRES_DB",
+          "label": "Database name",
+          "default": "weblate"
+        },
+        {
+          "name": "POSTGRES_USER",
+          "label": "Database user",
+          "default": "weblate"
+        },
+        {
+          "name": "POSTGRES_PASSWORD",
+          "label": "Database password",
+          "default": "change-me-database-password"
+        },
+        {
+          "name": "WEBLATE_SITE_DOMAIN",
+          "label": "Public domain (without scheme)",
+          "default": "weblate.example.com"
+        },
+        {
+          "name": "WEBLATE_SITE_TITLE",
+          "label": "Site title",
+          "default": "Solutema Weblate"
+        },
+        {
+          "name": "WEBLATE_ADMIN_NAME",
+          "label": "Initial administrator name",
+          "default": "Solutema Administrator"
+        },
+        {
+          "name": "WEBLATE_ADMIN_EMAIL",
+          "label": "Initial administrator email",
+          "default": "admin@solutema.com"
+        },
+        {
+          "name": "WEBLATE_ADMIN_PASSWORD",
+          "label": "Initial administrator password",
+          "default": "change-me-administrator-password"
+        },
+        {
+          "name": "WEBLATE_SERVER_EMAIL",
+          "label": "Server email",
+          "default": "weblate@solutema.com"
+        },
+        {
+          "name": "WEBLATE_DEFAULT_FROM_EMAIL",
+          "label": "Default sender email",
+          "default": "weblate@solutema.com"
+        },
+        {
+          "name": "WEBLATE_REGISTRATION_OPEN",
+          "label": "Allow public registration (0/1)",
+          "default": "0"
+        },
+        {
+          "name": "WEBLATE_REQUIRE_LOGIN",
+          "label": "Require login to view projects (0/1)",
+          "default": "1"
+        },
+        {
+          "name": "WEBLATE_TIME_ZONE",
+          "label": "Timezone",
+          "default": "America/Santo_Domingo"
+        },
+        {
+          "name": "WEBLATE_TRUSTED_PROXY_ADDRESSES",
+          "label": "Trusted proxy addresses",
+          "default": "172.18.0.0/16"
+        },
+        {
+          "name": "CLIENT_MAX_BODY_SIZE",
+          "label": "Maximum request body size",
+          "default": "200M"
+        },
+        {
+          "name": "WEBLATE_EMAIL_BACKEND",
+          "label": "Email backend (use django.core.mail.backends.smtp.EmailBackend for SMTP)",
+          "default": "django.core.mail.backends.console.EmailBackend"
+        },
+        {
+          "name": "WEBLATE_EMAIL_HOST",
+          "label": "SMTP host (optional)",
+          "default": "localhost"
+        },
+        {
+          "name": "WEBLATE_EMAIL_PORT",
+          "label": "SMTP port",
+          "default": "587"
+        },
+        {
+          "name": "WEBLATE_EMAIL_HOST_USER",
+          "label": "SMTP user (optional)",
+          "default": ""
+        },
+        {
+          "name": "WEBLATE_EMAIL_HOST_PASSWORD",
+          "label": "SMTP password (optional)",
+          "default": ""
+        },
+        {
+          "name": "WEBLATE_EMAIL_USE_TLS",
+          "label": "Use SMTP STARTTLS (0/1)",
+          "default": "1"
+        },
+        {
+          "name": "WEBLATE_EMAIL_USE_SSL",
+          "label": "Use implicit SMTP TLS (0/1)",
+          "default": "0"
+        },
+        {
+          "name": "NETWORK",
+          "label": "External Traefik network",
+          "default": "proxy"
+        },
+        {
+          "name": "LOG_MAX_SIZE",
+          "label": "Docker log max size",
+          "default": "10m"
+        },
+        {
+          "name": "LOG_MAX_FILE",
+          "label": "Docker log max files",
+          "default": "5"
+        }
+      ],
+      "ports": [
+        "8080/tcp"
+      ],
+      "volumes": [
+        {
+          "container": "/app/data"
+        },
+        {
+          "container": "/app/cache"
+        },
+        {
+          "container": "/var/lib/postgresql"
+        },
+        {
+          "container": "/data"
+        }
+      ]
     }
   ]
 }

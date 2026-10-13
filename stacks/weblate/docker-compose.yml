@@ -1,66 +1,123 @@
-version: '3'
-services:
-  database:
-    container_name: ${COMPOSE_PROJECT_NAME}-postgres
-    image: ${POSTGRES_IMAGE}:${POSTGRES_TAG}
-    restart: always
-    volumes:
-      - postgres-data:/var/lib/postgresql/data
-    environment:
-      DB_PASS: ${POSTGRES_PASSWORD}
-      DB_USER: ${POSTGRES_USER}
-      DB_NAME: ${POSTGRES_DB}
-      SUPERUSER_USER: ${SUPERUSER_USER}
-      SUPERUSER_PASS: ${SUPERUSER_PASS}
-      DB_EXTENSION: ${DB_EXTENSION}
+name: ${COMPOSE_PROJECT_NAME:-weblate}
 
-  webplate:
-    container_name: ${COMPOSE_PROJECT_NAME}-app
-    image: ${WEBLATE_IMAGE}:${WEBLATE_TAG}
-    restart: always
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: ${LOG_MAX_SIZE:-10m}
+    max-file: ${LOG_MAX_FILE:-5}
+
+services:
+  cache:
+    image: ${VALKEY_IMAGE:-valkey/valkey}:${VALKEY_TAG:-9.1.2}
+    command: ["valkey-server", "--save", "60", "1", "--loglevel", "warning"]
+    restart: unless-stopped
+    read_only: true
+    volumes:
+      - valkey-data:/data
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    logging: *default-logging
+
+  database:
+    image: ${POSTGRES_IMAGE:-postgres}:${POSTGRES_TAG:-18-alpine}
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-weblate}
+      POSTGRES_USER: ${POSTGRES_USER:-weblate}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a strong PostgreSQL password}
+      POSTGRES_INITDB_ARGS: ${POSTGRES_INITDB_ARGS:---data-checksums}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    logging: *default-logging
+
+  weblate:
+    image: ${WEBLATE_IMAGE:-weblate/weblate}:${WEBLATE_TAG:-2026.10.1.1}
+    restart: unless-stopped
+    read_only: true
     depends_on:
-      - database
+      cache:
+        condition: service_healthy
+      database:
+        condition: service_healthy
     tmpfs:
       - /run
       - /tmp
-    read_only: true
+    volumes:
+      - weblate-data:/app/data
+      - weblate-cache:/app/cache
     environment:
-      POSTGRES_HOST: ${COMPOSE_PROJECT_NAME}-postgres
-      POSTGRES_PORT: 5432
-      POSTGRES_DATABASE: ${POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      WEBLATE_DEBUG: ${WEBLATE_DEBUG}
-      WEBLATE_LOGLEVEL: ${WEBLATE_LOGLEVEL}
-      WEBLATE_SITE_TITLE: ${WEBLATE_SITE_TITLE}
-      WEBLATE_ADMIN_NAME: ${WEBLATE_ADMIN_NAME}
-      WEBLATE_ADMIN_EMAIL: ${WEBLATE_ADMIN_EMAIL}
-      WEBLATE_ADMIN_PASSWORD: ${WEBLATE_ADMIN_PASSWORD}
-      WEBLATE_SERVER_EMAIL: ${WEBLATE_SERVER_EMAIL}
-      WEBLATE_DEFAULT_FROM_EMAIL: ${WEBLATE_DEFAULT_FROM_EMAIL}
-      WEBLATE_ALLOWED_HOSTS: ${WEBLATE_ALLOWED_HOSTS}
-      WEBLATE_REGISTRATION_OPEN: ${WEBLATE_REGISTRATION_OPEN}
-      WEBLATE_TIME_ZONE: ${WEBLATE_TIME_ZONE}
-      WEBLATE_OFFLOAD_INDEXING: ${WEBLATE_OFFLOAD_INDEXING}
-      WEBLATE_ENABLE_HTTPS: ${WEBLATE_ENABLE_HTTPS}
-      WEBLATE_IP_PROXY_HEADER: ${WEBLATE_IP_PROXY_HEADER}
-      WEBLATE_REQUIRE_LOGIN: ${WEBLATE_REQUIRE_LOGIN}
-      REDIS_HOST: ${REDIS_HOST}
-      REDIS_PORT: ${REDIS_PORT}
-      REDIS_PASSWORD: ${REDIS_PASSWORD}
-      WEBLATE_EMAIL_HOST: ${WEBLATE_EMAIL_HOST}
-      WEBLATE_EMAIL_HOST_USER: ${WEBLATE_EMAIL_HOST_USER}
-      WEBLATE_EMAIL_HOST_PASSWORD: ${WEBLATE_EMAIL_HOST_PASSWORD}
-      CLIENT_MAX_BODY_SIZE: ${CLIENT_MAX_BODY_SIZE}
-      WEBLATE_SITE_DOMAIN: ${WEBLATE_SITE_DOMAIN}
-      VIRTUAL_HOST: ${WEBLATE_SITE_DOMAIN},www.${WEBLATE_SITE_DOMAIN}
-      LETSENCRYPT_HOST: ${WEBLATE_SITE_DOMAIN},www.${WEBLATE_SITE_DOMAIN}
+      POSTGRES_HOST: database
+      POSTGRES_PORT: "5432"
+      POSTGRES_DATABASE: ${POSTGRES_DB:-weblate}
+      POSTGRES_USER: ${POSTGRES_USER:-weblate}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a strong PostgreSQL password}
+      REDIS_HOST: cache
+      REDIS_PORT: "6379"
+      WEBLATE_DEBUG: "0"
+      WEBLATE_LOGLEVEL: ${WEBLATE_LOGLEVEL:-INFO}
+      WEBLATE_SITE_TITLE: ${WEBLATE_SITE_TITLE:-Weblate}
+      WEBLATE_SITE_DOMAIN: ${WEBLATE_SITE_DOMAIN:?Set the public Weblate domain}
+      WEBLATE_ALLOWED_HOSTS: ${WEBLATE_SITE_DOMAIN:?Set the public Weblate domain}
+      WEBLATE_ADMIN_NAME: ${WEBLATE_ADMIN_NAME:-Weblate Administrator}
+      WEBLATE_ADMIN_EMAIL: ${WEBLATE_ADMIN_EMAIL:?Set the administrator email}
+      WEBLATE_ADMIN_PASSWORD: ${WEBLATE_ADMIN_PASSWORD:?Set a strong administrator password}
+      WEBLATE_SERVER_EMAIL: ${WEBLATE_SERVER_EMAIL:-weblate@example.com}
+      WEBLATE_DEFAULT_FROM_EMAIL: ${WEBLATE_DEFAULT_FROM_EMAIL:-weblate@example.com}
+      WEBLATE_REGISTRATION_OPEN: ${WEBLATE_REGISTRATION_OPEN:-0}
+      WEBLATE_REQUIRE_LOGIN: ${WEBLATE_REQUIRE_LOGIN:-1}
+      WEBLATE_TIME_ZONE: ${WEBLATE_TIME_ZONE:-America/Santo_Domingo}
+      WEBLATE_ENABLE_HTTPS: "1"
+      WEBLATE_IP_PROXY_HEADER: HTTP_X_FORWARDED_FOR
+      WEBLATE_SECURE_PROXY_SSL_HEADER: HTTP_X_FORWARDED_PROTO,https
+      WEBLATE_TRUSTED_PROXY_ADDRESSES: ${WEBLATE_TRUSTED_PROXY_ADDRESSES:-172.18.0.0/16}
+      CLIENT_MAX_BODY_SIZE: ${CLIENT_MAX_BODY_SIZE:-200M}
+      WEBLATE_EMAIL_BACKEND: ${WEBLATE_EMAIL_BACKEND:-django.core.mail.backends.console.EmailBackend}
+      WEBLATE_EMAIL_HOST: ${WEBLATE_EMAIL_HOST:-localhost}
+      WEBLATE_EMAIL_PORT: ${WEBLATE_EMAIL_PORT:-587}
+      WEBLATE_EMAIL_HOST_USER: ${WEBLATE_EMAIL_HOST_USER:-}
+      WEBLATE_EMAIL_HOST_PASSWORD: ${WEBLATE_EMAIL_HOST_PASSWORD:-}
+      WEBLATE_EMAIL_USE_TLS: ${WEBLATE_EMAIL_USE_TLS:-1}
+      WEBLATE_EMAIL_USE_SSL: ${WEBLATE_EMAIL_USE_SSL:-0}
+    networks:
+      - backend
+      - proxy
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=${NETWORK:-proxy}
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME:-weblate}-http.rule=Host(`${WEBLATE_SITE_DOMAIN}`)
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME:-weblate}-http.entrypoints=web
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME:-weblate}-http.middlewares=https_redirection@file
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME:-weblate}-https.rule=Host(`${WEBLATE_SITE_DOMAIN}`)
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME:-weblate}-https.entrypoints=websecure
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME:-weblate}-https.tls=true
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME:-weblate}-https.tls.certresolver=letsencrypt
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME:-weblate}-https.service=${COMPOSE_PROJECT_NAME:-weblate}
+      - traefik.http.services.${COMPOSE_PROJECT_NAME:-weblate}.loadbalancer.server.port=8080
+    logging: *default-logging
 
 volumes:
   postgres-data:
+  valkey-data:
   weblate-data:
+  weblate-cache:
 
 networks:
-  default:
-    name: ${NETWORK}
+  backend:
+    internal: true
+  proxy:
+    name: ${NETWORK:-proxy}
     external: true
