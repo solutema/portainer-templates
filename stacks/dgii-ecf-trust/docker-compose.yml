@@ -1,0 +1,29 @@
+# DGII e-CF trust/CRL separated stack.
+# Hard-fail is intentional; do not deploy with an empty revocation file.
+services:
+  dgii-ecf-crl-refresher:
+    image: ${DGII_ECF_ENGINE_IMAGE:-gitea.joseagrc.com/joseagrc/dgii-ecf-engine}@${DGII_ECF_ENGINE_DIGEST:-sha256:a3fa3ef96cf16eff26bd3ebba8b2990bfb99a23adbe215243597a727a8b0dddf}
+    platform: linux/amd64
+    pull_policy: never
+    restart: unless-stopped
+    read_only: true
+    user: "1000:1000"
+    entrypoint: ["/sbin/tini", "--"]
+    env_file:
+      - ${DGII_ECF_RUNTIME_ENV_FILE:?DGII_ECF_RUNTIME_ENV_FILE is required}
+    environment:
+      APP_VERSION: ${APP_VERSION:-1.6.25}
+      XML_SIGNATURE_REQUIRE_TRUSTED_CHAIN: "true"
+      XML_SIGNATURE_REVOCATION_MODE: hard-fail
+      SEPARATED_STACK_CUTOVER_ACK: ${SEPARATED_STACK_CUTOVER_ACK:?Set explicit cutover acknowledgement}
+    command: ["node", "scripts/run-crl-revocation-refresh.js", "/run/secrets/xml-trust/crl-refresh.json", "--loop"]
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+    volumes:
+      - ${DGII_ECF_TRUST_DIR:?DGII_ECF_TRUST_DIR is required}:/run/secrets/xml-trust:ro
+      - ${DGII_ECF_REVOCATION_DIR:?DGII_ECF_REVOCATION_DIR is required}:/run/revocation-output:rw
+    networks: [egress]
+networks:
+  egress:
+    external: true
+    name: ${DGII_ECF_EGRESS_NETWORK:-dgii-ecf_egress}

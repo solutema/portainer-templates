@@ -1,0 +1,61 @@
+# DGII e-CF reconciliation separated stack.
+# Run only after the monolithic reconciliation owners are stopped.
+x-engine: &engine
+  image: ${DGII_ECF_ENGINE_IMAGE:-gitea.joseagrc.com/joseagrc/dgii-ecf-engine}@${DGII_ECF_ENGINE_DIGEST:-sha256:a3fa3ef96cf16eff26bd3ebba8b2990bfb99a23adbe215243597a727a8b0dddf}
+  platform: linux/amd64
+  pull_policy: never
+  restart: unless-stopped
+  user: "1000:1000"
+  working_dir: /app
+  entrypoint: ["/sbin/tini", "--"]
+  env_file:
+    - ${DGII_ECF_RUNTIME_ENV_FILE:?DGII_ECF_RUNTIME_ENV_FILE is required}
+  environment:
+    APP_VERSION: ${APP_VERSION:-1.6.25}
+    XML_SIGNATURE_REQUIRE_TRUSTED_CHAIN: "true"
+    XML_SIGNATURE_REVOCATION_MODE: hard-fail
+    XML_SIGNATURE_TRUSTED_CERTS_FILE: /run/secrets/xml-trust/trusted-ca.pem
+    XML_SIGNATURE_INTERMEDIATE_CERTS_FILE: /run/secrets/xml-trust/intermediate-ca.pem
+    XML_SIGNATURE_REVOCATION_EVIDENCE_FILE: /run/secrets/xml-revocation/revocation.json
+    SEPARATED_STACK_CUTOVER_ACK: ${SEPARATED_STACK_CUTOVER_ACK:?Set explicit cutover acknowledgement}
+  volumes: &worker-volumes
+    - ${DGII_ECF_ENGINE_DATA_VOLUME:-dgii-ecf_dgii_ecf_engine_data}:/data
+    - ${DGII_ECF_ENGINE_LOGS_VOLUME:-dgii-ecf_dgii_ecf_engine_logs}:/logs
+    - ${DGII_ECF_TRUST_DIR:?DGII_ECF_TRUST_DIR is required}:/run/secrets/xml-trust:ro
+    - ${DGII_ECF_REVOCATION_DIR:?DGII_ECF_REVOCATION_DIR is required}:/run/secrets/xml-revocation:ro
+  networks: [default, egress]
+
+services:
+  dgii-ecf-housekeeping:
+    <<: *engine
+    environment:
+      DGII_AUTO_RECONCILIATION_ENABLED: "false"
+      SERVICE_HEARTBEAT_NAME: housekeeping-worker
+    command: ["node", "dist/workers/runHousekeepingWorker.js", "--mode=loop", "--sleepMs=300000"]
+  dgii-ecf-reconciliation-inbound:
+    <<: *engine
+    environment:
+      SERVICE_HEARTBEAT_NAME: inbound-dgii-reconciliation-worker
+    command: ["node", "dist/workers/runDgiiReconciliationWorker.js", "--direction=inbound", "--mode=loop"]
+  dgii-ecf-reconciliation-outbound:
+    <<: *engine
+    environment:
+      DGII_AUTO_RECONCILIATION_ENABLED: "true"
+      DGII_AUTO_RECONCILIATION_OWNER: dedicated-worker
+      DGII_AUTO_RECONCILIATION_DEDICATED_WORKER_PRODUCTION_ACK: "true"
+      SINGLETON_CYCLE_DISTRIBUTED_LOCK_ENABLED: "true"
+      SERVICE_HEARTBEAT_NAME: outbound-dgii-reconciliation-worker
+    command: ["node", "dist/workers/runDgiiReconciliationWorker.js", "--direction=outbound", "--mode=loop"]
+
+volumes:
+  dgii-ecf_dgii_ecf_engine_data:
+    external: true
+  dgii-ecf_dgii_ecf_engine_logs:
+    external: true
+networks:
+  default:
+    external: true
+    name: ${DGII_ECF_DEFAULT_NETWORK:-dgii-ecf_default}
+  egress:
+    external: true
+    name: ${DGII_ECF_EGRESS_NETWORK:-dgii-ecf_egress}

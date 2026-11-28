@@ -1,0 +1,68 @@
+# DGII e-CF workers separated stack.
+# Requires a shared runtime env file and external dgii-ecf networks.
+x-engine: &engine
+  image: ${DGII_ECF_ENGINE_IMAGE:-gitea.joseagrc.com/joseagrc/dgii-ecf-engine}@${DGII_ECF_ENGINE_DIGEST:-sha256:a3fa3ef96cf16eff26bd3ebba8b2990bfb99a23adbe215243597a727a8b0dddf}
+  platform: linux/amd64
+  pull_policy: never
+  restart: unless-stopped
+  user: "1000:1000"
+  working_dir: /app
+  entrypoint: ["/sbin/tini", "--"]
+  env_file:
+    - ${DGII_ECF_RUNTIME_ENV_FILE:?DGII_ECF_RUNTIME_ENV_FILE is required}
+  environment:
+    APP_VERSION: ${APP_VERSION:-1.6.25}
+    XML_SIGNATURE_REQUIRE_TRUSTED_CHAIN: "true"
+    XML_SIGNATURE_REVOCATION_MODE: hard-fail
+    XML_SIGNATURE_TRUSTED_CERTS_FILE: /run/secrets/xml-trust/trusted-ca.pem
+    XML_SIGNATURE_INTERMEDIATE_CERTS_FILE: /run/secrets/xml-trust/intermediate-ca.pem
+    XML_SIGNATURE_REVOCATION_EVIDENCE_FILE: /run/secrets/xml-revocation/revocation.json
+    SEPARATED_STACK_CUTOVER_ACK: ${SEPARATED_STACK_CUTOVER_ACK:?Set explicit cutover acknowledgement}
+  volumes: &worker-volumes
+    - ${DGII_ECF_ENGINE_DATA_VOLUME:-dgii-ecf_dgii_ecf_engine_data}:/data
+    - ${DGII_ECF_ENGINE_LOGS_VOLUME:-dgii-ecf_dgii_ecf_engine_logs}:/logs
+    - ${DGII_ECF_TRUST_DIR:?DGII_ECF_TRUST_DIR is required}:/run/secrets/xml-trust:ro
+    - ${DGII_ECF_REVOCATION_DIR:?DGII_ECF_REVOCATION_DIR is required}:/run/secrets/xml-revocation:ro
+  networks: [default, egress]
+
+services:
+  dgii-ecf-scheduler:
+    <<: *engine
+    command: ["node", "dist/workers/runQueueScheduler.js"]
+  dgii-ecf-webhook-worker:
+    <<: *engine
+    command: ["node", "dist/workers/runWebhookWorker.js", "--mode=loop", "--max=20", "--sleepMs=3000"]
+  dgii-ecf-worker-contingency:
+    <<: *engine
+    command: ["node", "dist/workers/runQueueWorker.js", "--queue=contingency", "--mode=loop", "--max=2", "--sleepMs=5000"]
+  dgii-ecf-worker-retry:
+    <<: *engine
+    command: ["node", "dist/workers/runQueueWorker.js", "--queue=retry", "--mode=loop", "--max=5", "--sleepMs=3000"]
+  dgii-ecf-worker-send:
+    <<: *engine
+    command: ["node", "dist/workers/runQueueWorker.js", "--queue=send-normal", "--mode=loop", "--max=5", "--sleepMs=3000"]
+  dgii-ecf-worker-send-bulk:
+    <<: *engine
+    command: ["node", "dist/workers/runQueueWorker.js", "--queue=send-bulk", "--mode=loop", "--max=2", "--sleepMs=5000"]
+  dgii-ecf-worker-send-high:
+    <<: *engine
+    command: ["node", "dist/workers/runQueueWorker.js", "--queue=send-high", "--mode=loop", "--max=10", "--sleepMs=1000"]
+  dgii-ecf-worker-send-legacy:
+    <<: *engine
+    command: ["node", "dist/workers/runQueueWorker.js", "--queue=send", "--mode=loop", "--max=2", "--sleepMs=5000"]
+  dgii-ecf-backup-automation:
+    <<: *engine
+    command: ["node", "dist/workers/runBackupAutomationWorker.js"]
+
+volumes:
+  dgii-ecf_dgii_ecf_engine_data:
+    external: true
+  dgii-ecf_dgii_ecf_engine_logs:
+    external: true
+networks:
+  default:
+    external: true
+    name: ${DGII_ECF_DEFAULT_NETWORK:-dgii-ecf_default}
+  egress:
+    external: true
+    name: ${DGII_ECF_EGRESS_NETWORK:-dgii-ecf_egress}

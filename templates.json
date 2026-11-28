@@ -1579,7 +1579,7 @@
       "type": 3,
       "title": "DGII e-CF Stack",
       "description": "Producción reproducible de DGII e-CF: API, portal, workers, PostgreSQL, Redis, PgBouncer, respaldos y renderizado de comprobantes.",
-      "note": "Template oficial DGII e-CF 1.2.0 alineado con producción server1: Compose/Portainer, PgBouncer, Redis, renderer dedicado para PDF/Chromium, workers por cola, backup automation y variables completas. Complete secretos y mantenga HA_MODE_ENABLED=false hasta configurar S3 compartido.",
+      "note": "Producción reproducible de DGII e-CF 1.6.25. Para separación funcional use los templates de workers, reconciliación y trust/CRL; no arranque stacks separados en paralelo durante el cutover.",
       "categories": [
         "API"
       ],
@@ -1671,7 +1671,7 @@
           "name": "DGII_ECF_ENGINE_IMAGE"
         },
         {
-          "default": "1.2.0",
+          "default": "1.6.25",
           "label": "DGII e-CF Engine Tag",
           "name": "DGII_ECF_ENGINE_TAG"
         },
@@ -4121,6 +4121,189 @@
         },
         {
           "container": "/data"
+        }
+      ]
+    },
+    {
+      "id": 43,
+      "type": 3,
+      "title": "DGII e-CF Workers",
+      "description": "Workers por cola y automatización de respaldos. Requiere cutover coordinado para no duplicar consumidores.",
+      "note": "Candidate Phase 2. Do not deploy concurrently with the monolithic dgii-ecf stack; perform preflight and coordinated cutover first.",
+      "categories": [
+        "API"
+      ],
+      "platform": "linux",
+      "logo": "https://raw.githubusercontent.com/solutema/portainer-templates/main/stacks/dgii-ecf/logo/logo.png",
+      "repository": {
+        "url": "https://github.com/solutema/portainer-templates",
+        "stackfile": "stacks/dgii-ecf-workers/docker-compose.yml"
+      },
+      "env": [
+        {
+          "name": "DGII_ECF_ENGINE_IMAGE",
+          "label": "Engine image",
+          "default": "gitea.joseagrc.com/joseagrc/dgii-ecf-engine"
+        },
+        {
+          "name": "DGII_ECF_ENGINE_DIGEST",
+          "label": "Engine manifest digest",
+          "default": "sha256:a3fa3ef96cf16eff26bd3ebba8b2990bfb99a23adbe215243597a727a8b0dddf"
+        },
+        {
+          "name": "DGII_ECF_RUNTIME_ENV_FILE",
+          "label": "Runtime env file path"
+        },
+        {
+          "name": "DGII_ECF_TRUST_DIR",
+          "label": "Trust directory path",
+          "default": "/data/compose/16/secrets/xml-trust"
+        },
+        {
+          "name": "DGII_ECF_REVOCATION_DIR",
+          "label": "Revocation directory path",
+          "default": "/data/compose/16/secrets/xml-revocation"
+        },
+        {
+          "name": "SEPARATED_STACK_CUTOVER_ACK",
+          "label": "Explicit cutover acknowledgement"
+        },
+        {
+          "name": "DGII_ECF_DEFAULT_NETWORK",
+          "label": "Default external network",
+          "default": "dgii-ecf_default"
+        },
+        {
+          "name": "DGII_ECF_EGRESS_NETWORK",
+          "label": "Egress external network",
+          "default": "dgii-ecf_egress"
+        },
+        {
+          "name": "APP_VERSION",
+          "label": "Application version",
+          "default": "1.6.25"
+        }
+      ]
+    },
+    {
+      "id": 44,
+      "type": 3,
+      "title": "DGII e-CF Reconciliation",
+      "description": "Housekeeping e inbound/outbound con un único propietario outbound.",
+      "note": "Candidate Phase 2. Do not deploy concurrently with the monolithic dgii-ecf stack; perform preflight and coordinated cutover first.",
+      "categories": [
+        "API"
+      ],
+      "platform": "linux",
+      "logo": "https://raw.githubusercontent.com/solutema/portainer-templates/main/stacks/dgii-ecf/logo/logo.png",
+      "repository": {
+        "url": "https://github.com/solutema/portainer-templates",
+        "stackfile": "stacks/dgii-ecf-reconciliation/docker-compose.yml"
+      },
+      "env": [
+        {
+          "name": "DGII_ECF_ENGINE_IMAGE",
+          "label": "Engine image",
+          "default": "gitea.joseagrc.com/joseagrc/dgii-ecf-engine"
+        },
+        {
+          "name": "DGII_ECF_ENGINE_DIGEST",
+          "label": "Engine manifest digest",
+          "default": "sha256:a3fa3ef96cf16eff26bd3ebba8b2990bfb99a23adbe215243597a727a8b0dddf"
+        },
+        {
+          "name": "DGII_ECF_RUNTIME_ENV_FILE",
+          "label": "Runtime env file path"
+        },
+        {
+          "name": "DGII_ECF_TRUST_DIR",
+          "label": "Trust directory path",
+          "default": "/data/compose/16/secrets/xml-trust"
+        },
+        {
+          "name": "DGII_ECF_REVOCATION_DIR",
+          "label": "Revocation directory path",
+          "default": "/data/compose/16/secrets/xml-revocation"
+        },
+        {
+          "name": "SEPARATED_STACK_CUTOVER_ACK",
+          "label": "Explicit cutover acknowledgement"
+        },
+        {
+          "name": "DGII_ECF_DEFAULT_NETWORK",
+          "label": "Default external network",
+          "default": "dgii-ecf_default"
+        },
+        {
+          "name": "DGII_ECF_EGRESS_NETWORK",
+          "label": "Egress external network",
+          "default": "dgii-ecf_egress"
+        },
+        {
+          "name": "APP_VERSION",
+          "label": "Application version",
+          "default": "1.6.25"
+        }
+      ]
+    },
+    {
+      "id": 45,
+      "type": 3,
+      "title": "DGII e-CF Trust and CRL",
+      "description": "Refrescador de CRL con hard-fail y montajes de revocación.",
+      "note": "Candidate Phase 2. Do not deploy concurrently with the monolithic dgii-ecf stack; perform preflight and coordinated cutover first.",
+      "categories": [
+        "API"
+      ],
+      "platform": "linux",
+      "logo": "https://raw.githubusercontent.com/solutema/portainer-templates/main/stacks/dgii-ecf/logo/logo.png",
+      "repository": {
+        "url": "https://github.com/solutema/portainer-templates",
+        "stackfile": "stacks/dgii-ecf-trust/docker-compose.yml"
+      },
+      "env": [
+        {
+          "name": "DGII_ECF_ENGINE_IMAGE",
+          "label": "Engine image",
+          "default": "gitea.joseagrc.com/joseagrc/dgii-ecf-engine"
+        },
+        {
+          "name": "DGII_ECF_ENGINE_DIGEST",
+          "label": "Engine manifest digest",
+          "default": "sha256:a3fa3ef96cf16eff26bd3ebba8b2990bfb99a23adbe215243597a727a8b0dddf"
+        },
+        {
+          "name": "DGII_ECF_RUNTIME_ENV_FILE",
+          "label": "Runtime env file path"
+        },
+        {
+          "name": "DGII_ECF_TRUST_DIR",
+          "label": "Trust directory path",
+          "default": "/data/compose/16/secrets/xml-trust"
+        },
+        {
+          "name": "DGII_ECF_REVOCATION_DIR",
+          "label": "Revocation directory path",
+          "default": "/data/compose/16/secrets/xml-revocation"
+        },
+        {
+          "name": "SEPARATED_STACK_CUTOVER_ACK",
+          "label": "Explicit cutover acknowledgement"
+        },
+        {
+          "name": "DGII_ECF_DEFAULT_NETWORK",
+          "label": "Default external network",
+          "default": "dgii-ecf_default"
+        },
+        {
+          "name": "DGII_ECF_EGRESS_NETWORK",
+          "label": "Egress external network",
+          "default": "dgii-ecf_egress"
+        },
+        {
+          "name": "APP_VERSION",
+          "label": "Application version",
+          "default": "1.6.25"
         }
       ]
     }
