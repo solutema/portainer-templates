@@ -22,7 +22,7 @@ services:
     volumes:
       - ${DGII_ECF_TRUST_DIR:?DGII_ECF_TRUST_DIR is required}:/run/secrets/xml-trust:ro
       - ${DGII_ECF_REVOCATION_DIR:?DGII_ECF_REVOCATION_DIR is required}:/run/revocation-output:rw
-      - ${DGII_ECF_OPENBAO_DIR:-/data/compose/16/secrets/openbao}:/run/secrets/openbao:ro
+      - ${DGII_ECF_OPENBAO_DIR:-/opt/docker/portainer/data/compose/16/v35/stacks/dgii-ecf-stack/secrets/openbao}:/run/secrets/openbao:ro
     networks: [egress]
 networks:
   egress:

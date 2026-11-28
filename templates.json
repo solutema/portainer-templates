@@ -4167,7 +4167,7 @@
         {
           "name": "DGII_ECF_OPENBAO_DIR",
           "label": "OpenBao CA directory",
-          "default": "/data/compose/16/secrets/openbao"
+          "default": "/opt/docker/portainer/data/compose/16/v35/stacks/dgii-ecf-stack/secrets/openbao"
         },
         {
           "name": "SEPARATED_STACK_CUTOVER_ACK",
@@ -4233,7 +4233,7 @@
         {
           "name": "DGII_ECF_OPENBAO_DIR",
           "label": "OpenBao CA directory",
-          "default": "/data/compose/16/secrets/openbao"
+          "default": "/opt/docker/portainer/data/compose/16/v35/stacks/dgii-ecf-stack/secrets/openbao"
         },
         {
           "name": "SEPARATED_STACK_CUTOVER_ACK",
@@ -4299,7 +4299,7 @@
         {
           "name": "DGII_ECF_OPENBAO_DIR",
           "label": "OpenBao CA directory",
-          "default": "/data/compose/16/secrets/openbao"
+          "default": "/opt/docker/portainer/data/compose/16/v35/stacks/dgii-ecf-stack/secrets/openbao"
         },
         {
           "name": "SEPARATED_STACK_CUTOVER_ACK",
