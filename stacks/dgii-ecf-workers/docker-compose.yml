@@ -18,6 +18,8 @@ x-engine: &engine
     XML_SIGNATURE_INTERMEDIATE_CERTS_FILE: /run/secrets/xml-trust/intermediate-ca.pem
     XML_SIGNATURE_REVOCATION_EVIDENCE_FILE: /run/secrets/xml-revocation/revocation.json
     SEPARATED_STACK_CUTOVER_ACK: ${SEPARATED_STACK_CUTOVER_ACK:?Set explicit cutover acknowledgement}
+    RUN_PRISMA_MIGRATE_ON_BOOT: "false"
+    QUEUE_SCHEDULER_ENABLED: "false"
   volumes: &worker-volumes
     - ${DGII_ECF_ENGINE_DATA_VOLUME:-dgii-ecf_dgii_ecf_engine_data}:/data
     - ${DGII_ECF_ENGINE_LOGS_VOLUME:-dgii-ecf_dgii_ecf_engine_logs}:/logs
@@ -29,30 +31,48 @@ x-engine: &engine
 services:
   dgii-ecf-scheduler:
     <<: *engine
+    environment:
+      SERVICE_HEARTBEAT_NAME: scheduler-worker
     command: ["node", "dist/workers/runQueueScheduler.js"]
   dgii-ecf-webhook-worker:
     <<: *engine
+    environment:
+      SERVICE_HEARTBEAT_NAME: webhook-worker
     command: ["node", "dist/workers/runWebhookWorker.js", "--mode=loop", "--max=20", "--sleepMs=3000"]
   dgii-ecf-worker-contingency:
     <<: *engine
+    environment:
+      SERVICE_HEARTBEAT_NAME: worker-contingency
     command: ["node", "dist/workers/runQueueWorker.js", "--queue=contingency", "--mode=loop", "--max=2", "--sleepMs=5000"]
   dgii-ecf-worker-retry:
     <<: *engine
+    environment:
+      SERVICE_HEARTBEAT_NAME: worker-retry
     command: ["node", "dist/workers/runQueueWorker.js", "--queue=retry", "--mode=loop", "--max=5", "--sleepMs=3000"]
   dgii-ecf-worker-send:
     <<: *engine
+    environment:
+      SERVICE_HEARTBEAT_NAME: worker-send-normal
     command: ["node", "dist/workers/runQueueWorker.js", "--queue=send-normal", "--mode=loop", "--max=5", "--sleepMs=3000"]
   dgii-ecf-worker-send-bulk:
     <<: *engine
+    environment:
+      SERVICE_HEARTBEAT_NAME: worker-send-bulk
     command: ["node", "dist/workers/runQueueWorker.js", "--queue=send-bulk", "--mode=loop", "--max=2", "--sleepMs=5000"]
   dgii-ecf-worker-send-high:
     <<: *engine
+    environment:
+      SERVICE_HEARTBEAT_NAME: worker-send-high
     command: ["node", "dist/workers/runQueueWorker.js", "--queue=send-high", "--mode=loop", "--max=10", "--sleepMs=1000"]
   dgii-ecf-worker-send-legacy:
     <<: *engine
+    environment:
+      SERVICE_HEARTBEAT_NAME: worker-send-legacy
     command: ["node", "dist/workers/runQueueWorker.js", "--queue=send", "--mode=loop", "--max=2", "--sleepMs=5000"]
   dgii-ecf-backup-automation:
     <<: *engine
+    environment:
+      SERVICE_HEARTBEAT_NAME: backup-automation-worker
     command: ["node", "dist/workers/runBackupAutomationWorker.js"]
 
 volumes:
