@@ -4165,6 +4165,11 @@
           "default": "/data/compose/16/secrets/xml-revocation"
         },
         {
+          "name": "DGII_ECF_OPENBAO_DIR",
+          "label": "OpenBao CA directory",
+          "default": "/data/compose/16/secrets/openbao"
+        },
+        {
           "name": "SEPARATED_STACK_CUTOVER_ACK",
           "label": "Explicit cutover acknowledgement"
         },
@@ -4226,6 +4231,11 @@
           "default": "/data/compose/16/secrets/xml-revocation"
         },
         {
+          "name": "DGII_ECF_OPENBAO_DIR",
+          "label": "OpenBao CA directory",
+          "default": "/data/compose/16/secrets/openbao"
+        },
+        {
           "name": "SEPARATED_STACK_CUTOVER_ACK",
           "label": "Explicit cutover acknowledgement"
         },
@@ -4285,6 +4295,11 @@
           "name": "DGII_ECF_REVOCATION_DIR",
           "label": "Revocation directory path",
           "default": "/data/compose/16/secrets/xml-revocation"
+        },
+        {
+          "name": "DGII_ECF_OPENBAO_DIR",
+          "label": "OpenBao CA directory",
+          "default": "/data/compose/16/secrets/openbao"
         },
         {
           "name": "SEPARATED_STACK_CUTOVER_ACK",

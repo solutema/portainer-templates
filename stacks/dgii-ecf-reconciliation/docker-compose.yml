@@ -23,6 +23,7 @@ x-engine: &engine
     - ${DGII_ECF_ENGINE_LOGS_VOLUME:-dgii-ecf_dgii_ecf_engine_logs}:/logs
     - ${DGII_ECF_TRUST_DIR:?DGII_ECF_TRUST_DIR is required}:/run/secrets/xml-trust:ro
     - ${DGII_ECF_REVOCATION_DIR:?DGII_ECF_REVOCATION_DIR is required}:/run/secrets/xml-revocation:ro
+    - ${DGII_ECF_OPENBAO_DIR:-/data/compose/16/secrets/openbao}:/run/secrets/openbao:ro
   networks: [default, egress]
 
 services:
